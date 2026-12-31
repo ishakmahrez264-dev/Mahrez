@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>عالم البليدة 3D | لعبة سيارات وحياة جزائرية</title>
+  <meta name="description" content="لعبة ثلاثية الأبعاد جزائرية في البليدة: بلاص توت، الشريعة، بوفاريك، سيارات ودراجات وحياة يومية." />
+  <style>
+    html, body { margin: 0; overflow: hidden; background: #111; font-family: sans-serif; touch-action: none; }
+    #hud { position: fixed; top: 10px; right: 10px; color: #fff; background: rgba(0,0,0,.55); padding: 8px 12px; border-radius: 10px; font-size: 13px; }
+    #controls { position: fixed; bottom: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; }
+    button { padding: 14px 18px; border: 0; border-radius: 12px; background: rgba(255,255,255,.2); color: #fff; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <div id="hud">المكان: بلاص توت - البليدة | المركبة: Peugeot 207 | المال: 50000 دج</div>
+  <div id="controls">
+    <div><button id="left">يسار</button> <button id="right">يمين</button></div>
+    <div><button id="action">تفاعل</button> <button id="gas">بنزين</button></div>
+  </div>
+  <script type="module">
+    import * as THREE from 'https://unpkg.com';
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87b8e8);
+    scene.fog = new THREE.Fog(0x87b8e8, 40, 180);
+
+    const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.2, 220);
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    renderer.setSize(innerWidth, innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1.2));
+    const sun = new THREE.DirectionalLight(0xfff4d6, 1.4);
+    sun.position.set(30, 50, 20);
+    scene.add(sun);
+
+    const road = new THREE.Mesh(
+      new THREE.PlaneGeometry(18, 400),
+      new THREE.MeshStandardMaterial({ color: 0x2b2d30 })
+    );
+    road.rotation.x = -Math.PI / 2;
+    scene.add(road);
+
+    const car = new THREE.Mesh(
+      new THREE.BoxGeometry(1.9, 1.3, 4.1),
+      new THREE.MeshStandardMaterial({ color: 0xd62828, metalness: 0.4, roughness: 0.35 })
+    );
+    car.position.set(0, 0.65, 0);
+    scene.add(car);
+
+    const input = { left: false, right: false, gas: false };
+    const bind = (id, key) => {
+      const el = document.getElementById(id);
+      el.addEventListener('touchstart', e => { e.preventDefault(); input[key] = true; });
+      el.addEventListener('touchend', () => { input[key] = false; });
+      el.addEventListener('mousedown', () => { input[key] = true; });
+      el.addEventListener('mouseup', () => { input[key] = false; });
+    };
+    bind('left', 'left');
+    bind('right', 'right');
+    bind('gas', 'gas');
+
+    let speed = 0;
+    function loop() {
+      requestAnimationFrame(loop);
+      speed = input.gas ? Math.min(speed + 0.025, 0.9) : speed * 0.96;
+      if (input.left) car.rotation.y += 0.035;
+      if (input.right) car.rotation.y -= 0.035;
+      car.position.x -= Math.sin(car.rotation.y) * speed;
+      car.position.z -= Math.cos(car.rotation.y) * speed;
+      camera.position.lerp(new THREE.Vector3(car.position.x, car.position.y + 4.2, car.position.z + 9.5), 0.12);
+      camera.lookAt(car.position);
+      renderer.render(scene, camera);
+    }
+    loop();
+  </script>
+</body>
+</html>
